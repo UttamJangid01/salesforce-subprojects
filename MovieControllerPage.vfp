@@ -1,0 +1,205 @@
+<apex:page controller="MovieController" tabStyle="Movie__c" title="Movie :)">
+    <apex:sectionHeader title="Movie ;)" subtitle="Movie Add" />
+    <style>
+        .flex-for-gap {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .flex-only {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .container-div {
+            padding-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .sub-container {
+            flex: 1;
+        }
+
+        #header {
+            padding-bottom: 10px;
+        }
+
+        #two {
+            text-align: center;
+        }
+
+        #three {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .position-left{
+            justify-content:flex-start;
+        }
+        .position-right{
+            justify-content: flex-end;
+        }
+    </style>
+    <apex:form >
+        <apex:actionFunction name="changeTableSize" action="{!changeTableSize}" />
+        <apex:actionFunction name="searchType" action="{!setPlaceHolderValue}" />
+        <!-- The searchCategory will automaticaly update :) -->
+        <apex:pageMessages ></apex:pageMessages>
+
+        <apex:pageBlock rendered="{!if(view == 'menu', true, false)}">
+            <apex:pageBlockButtons location="top">
+                <apex:commandButton value="Add Movie" action="{!setViewToAddMovie}" />
+                <apex:commandButton value="See all Movies" action="{!getAllMovies}" />
+            </apex:pageBlockButtons>
+        </apex:pageBlock>
+
+        <apex:pageBlock rendered="{!if(view == 'addMovie', true, false)}">
+            <apex:pageBlockButtons >
+                <apex:commandButton value="Save" action="{!saveMovie}" />
+                <apex:commandButton value="Save and New" action="{!saveAndNewMovie}" />
+                <apex:commandButton value="Cancel" action="{!cancelMovie}" />
+            </apex:pageBlockButtons>
+            <apex:pageBlockSection columns="1">
+                <apex:pageBlockSectionItem >
+                    <apex:outputLabel >Movie Name : </apex:outputLabel>
+                    <apex:inputField value="{!input_movie.Movie_Name__c}" />
+                </apex:pageBlockSectionItem>
+
+                <apex:pageBlockSectionItem >
+                    <apex:outputLabel >Show Date : </apex:outputLabel>
+                    <apex:inputField value="{!input_movie.Show_Date__c}" />
+                </apex:pageBlockSectionItem>
+                <apex:pageBlockSectionItem >
+                    <apex:outputLabel >Starting Time : </apex:outputLabel>
+                    <apex:inputField value="{!input_movie.Show_Start_Time__c}" />
+                </apex:pageBlockSectionItem>
+                <apex:pageBlockSectionItem >
+                    <apex:outputLabel >Ending Time : </apex:outputLabel>
+                    <apex:inputField value="{!input_movie.Show_End_Time__c}" />
+                </apex:pageBlockSectionItem>
+            </apex:pageBlockSection>
+        </apex:pageBlock>
+
+        <apex:pageBlock rendered="{!if(view == 'edit', true, false)}">
+            <apex:pageBlockButtons >
+                <apex:commandButton value="Edit" action="{!editMovie}" />
+                <apex:commandBUtton value="Clone" action="{!cloneMovie}" />
+                <apex:commandButton value="Delete" action="{!deleteMovie}" />
+                <apex:commandButton value="Cancel" action="{!cancelMovie}" />
+            </apex:pageBlockButtons>
+            <apex:outputPanel >
+                <apex:pageBlockSection >
+                    <apex:pageBlockSectionItem >
+                        <apex:outputLabel >Movie Name : </apex:outputLabel>
+                        <apex:outputField value="{!input_movie.Movie_Name__c}" />
+                    </apex:pageBlockSectionItem>
+                    <apex:pageBlockSectionItem >
+                        <apex:outputLabel >Show Date : </apex:outputLabel>
+                        <apex:outputField value="{!input_movie.Show_Date__c}" />
+                    </apex:pageBlockSectionItem>
+                    <apex:pageBlockSectionItem >
+                        <apex:outputLabel >Starting Time : </apex:outputLabel>
+                        <apex:outputField value="{!input_movie.Show_Start_Time__c}" />
+                    </apex:pageBlockSectionItem>
+                    <apex:pageBlockSectionItem >
+                        <apex:outputLabel >Ending Time : </apex:outputLabel>
+                        <apex:outputField value="{!input_movie.Show_End_Time__c}" />
+                    </apex:pageBlockSectionItem>
+                </apex:pageBlockSection>
+            </apex:outputPanel>
+        </apex:pageBlock>
+
+        <apex:pageBlock rendered="{!if(view == 'seeAllMovies', true, false)}">
+            <apex:outputPanel layout="block" style="margin:10px 0px;">
+                <div>
+                    <span>Search :</span>
+                    <apex:inputText value="{!searchByName}" style="margin:0px 5px;" html-placeholder="Name" />
+                    <apex:commandButton value="Go!" action="{!searchByNameMethod}" />
+                </div>
+
+                <div class="container-div"> 
+                    <div class="sub-container flex-only position-left">
+                        <apex:selectList size="1" value="{!searchCategory}" onchange="searchType();return false;">
+                            <apex:selectOption itemLabel="--None--" itemValue=""></apex:selectOption>
+                            <apex:selectOption itemLabel="Name" itemValue="Movie_Name__c" />
+                            <apex:selectOption itemLabel="Date" itemValue="Show_Date__c" />
+                            <apex:selectOption itemLabel="Starting Time" itemValue="Show_Start_Time__c" />
+                            <apex:selectOption itemLabel="Ending Time" itemValue="Show_End_Time__c" />
+                        </apex:selectList>
+                        <apex:inputText value="{!search}" style="margin:0px 5px;" html-placeholder="{!placeholder}" />
+                        <apex:outputPanel rendered="{!if(searchCategory == 'Show_Start_Time__c' || searchCategory == 'Show_End_Time__c', true, false)}">
+                            <apex:selectList size="1" value="{!am_pm}" style="margin-right:5px;">
+                                <apex:selectOption itemLabel="AM" itemValue="AM" />
+                                <apex:selectOption itemLabel="PM" itemValue="PM" />
+                            </apex:selectList>
+                        </apex:outputPanel>
+                        <apex:commandButton value="Go!" action="{!searchMethod}" />
+                    </div>
+
+                    <div class="sub-container flex-only position-right">
+                        <span>Table Size</span>
+                        <apex:selectList value="{!tableSize}" size="1" onchange="changeTableSize();return false;">
+                            <apex:selectOption itemLabel="3" itemValue="3" />
+                            <apex:selectOption itemLabel="5" itemValue="5" />
+                            <apex:selectOption itemLabel="10" itemValue="10" />
+                            <apex:selectOption itemLabel="15" itemValue="15" />
+                            <apex:selectOption itemLabel="20" itemValue="20" />
+                        </apex:selectList>
+                    </div>
+                </div>
+            </apex:outputPanel>
+            <apex:outputPanel layout="block" style="margin:10px 0px;">
+                <apex:variable var="sqno" value="{!1}" />
+                <apex:pageBlockTable var="movie" value="{!movies}">
+                    <apex:column headerValue="S.No">
+                        <apex:outputText value="{!sqno}" />
+                    </apex:column>
+                    <apex:column value="{!movie.Movie_Name__c}" />
+                    <apex:column value="{!movie.Show_Date__c}" />
+                    <apex:column value="{!movie.Show_Start_Time__c}" />
+                    <apex:column value="{!movie.Show_End_Time__c}" />
+                    <apex:column >
+                        <apex:commandLink style="background:#0d6efd; color:white; border-radius:5px; text-decoration:none; font-weight:bold; padding: 1px 5px;"
+                            value="Edit" action="{!editFromList}">
+                            <apex:param name="editId" value="{!movie.Id}" assignTo="{!selectedMovieFromList}" />
+                        </apex:commandLink> &nbsp;&nbsp; | &nbsp;&nbsp;
+                        <apex:commandLink style="background:red; color:white; border-radius:5px; text-decoration:none; font-weight:bold; padding: 1px 5px;"
+                            value="Delete" action="{!deleteFromList}">
+                            <apex:param name="deleteId" value="{!movie.Id}" assignTo="{!selectedMovieFromList}" />
+                        </apex:commandLink>
+                        <apex:variable var="sqno" value="{!sqno + 1}" />
+                    </apex:column>
+                </apex:pageBlockTable>
+            </apex:outputPanel>
+            <apex:outputPanel >
+                <div class="container-div">
+                    <div class="sub-container">
+                        <apex:commandButton value="< Back" action="{!setViewToMenu}"
+                            style="background:rgb(132, 188, 207);color:white;" />
+                    </div>
+
+                    <div id="two" class="sub-container flex-only">
+                        <apex:commandButton value="First" action="{!firstMethod}" />
+                        <apex:commandButton value="Previous" action="{!previousMethod}" />
+                        <apex:commandButton value="Next" action="{!nextMethod}" />
+                        <apex:commandButton value="Last" action="{!lastMethod}" />
+                    </div>
+
+                    <div id="three" class="sub-container">
+                        <div class="flex-only">
+                            <span>page</span>
+                            <apex:inputText value="{!pageNumber}" size="1" />
+                            <span>to</span>
+                            <apex:outputText value="{!totalPages}" />
+                        </div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+        </apex:pageBlock>
+    </apex:form>
+</apex:page>

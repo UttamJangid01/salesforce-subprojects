@@ -1,0 +1,162 @@
+public class MovieController {
+    public List<Movie__c> movies {get;set;}
+    public Movie__c input_movie {get;set;}
+    public String view {get;set;}
+    public String selectedMovieFromList {get;set;}
+    public String searchByName {get;set;}
+    public String searchCategory {get;set;}
+    public String search {get;set;}
+    public String am_pm {get;set;}
+    public String placeholder {get;set;}
+    public Integer tableSize{get;set;}
+    public Integer pageNumber {get;set;}
+    public Integer totalPages {get;set;}
+    public Integer totalRecords;
+
+    public MovieController(){
+        movies = new List<Movie__c>();
+        input_movie = new Movie__c();
+        am_pm = 'AM';
+
+        tableSize = 5;
+        AggregateResult result = [select count(Id) total from Movie__c];
+        totalRecords = (Integer) result.get('total');
+        changeTableSize();
+        getAllMovies();
+        view = 'menu';
+    }
+
+    public void changeTableSize(){
+        pageNumber = 1;
+        totalPages = (Integer) Math.ceil((Double) totalRecords / tableSize);
+        getAllMovies();
+    }
+
+    public void firstMethod(){
+        if(pageNumber != 1){
+            pageNumber = 1;
+            movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c LIMIT :tableSize');
+        }else
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.INFO, 'We are already on the first page (-_-)'));
+    }
+
+    public void nextMethod(){
+        if(pageNumber < totalPages){
+            pageNumber++;
+            getAllMovies();
+        }else
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.ERROR, '!!! Invalid Page !!!'));
+    }
+
+    public void previousMethod(){
+        if(pageNumber > 1){
+            pageNumber--;
+            getAllMovies();
+        }else
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.ERROR, '!!! Invalid Page !!!'));
+    }
+
+    public void lastMethod(){
+        if(pageNumber != totalPages){
+            pageNumber = totalPages;
+            movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c LIMIT :tableSize'+' OFFSET '+((pageNumber-1)*tableSize));
+        }else
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.INFO, 'We are already on the last page (-_-)'));
+    }
+
+    public void saveMovie(){
+        if(input_movie.Movie_Name__c.trim() != ''){
+            upsert(input_movie);
+            view = 'edit';
+        }
+        else {
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.ERROR, '!!! Invalid Input !!!'));
+        }
+    }
+    public void saveAndNewMovie(){
+        saveMovie();
+        input_movie = new Movie__c();
+        view = 'addMovie';
+    }
+    public void editMovie(){
+        view = 'addMovie';
+    }
+    public void cloneMovie(){
+        input_movie.Id = null;
+        view = 'addMovie';
+    }
+    public void deleteMovie(){
+        delete input_movie;
+        input_movie = new Movie__c();
+        view = 'menu';
+    }
+    public void cancelMovie(){
+        input_movie = new Movie__c();
+        view = 'menu';
+    }
+    public void getAllMovies(){
+        movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c LIMIT '+tableSize+' OFFSET '+((pageNumber-1)*tableSize));
+       	view = 'seeAllMovies';
+    }
+    public void setViewToAddMovie(){
+        input_movie = new Movie__c();
+        view = 'addMovie';
+    }
+    public void editFromList(){
+        input_movie = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c where Id = :selectedMovieFromList');
+        view = 'addMovie';
+    }
+    public void deleteFromList(){
+        input_movie = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c where Id = :selectedMovieFromList');
+        delete input_movie;
+        input_movie = new Movie__c();
+        getAllMovies();
+    }
+    public void setViewToMenu(){
+        searchByName = search = searchCategory = am_pm = placeholder = '';		// TableSize = 5 every time when user come again 
+        view = 'menu';
+    }
+
+    public void searchByNameMethod(){
+        if(searchByName.trim() != '')
+            movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c where Movie_Name__c like \'%'+searchByName+'%\'');
+		else
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.ERROR, '!!! Invalid Search !!!'));
+    }
+
+    public void searchMethod(){
+        if(searchCategory != '' && search.trim() != ''){
+            if(searchCategory.equals('Movie_Name__c')){
+                movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c where Movie_Name__c like \'%'+search+'%\'');
+            }
+            else if(searchCategory.equals('Show_Date__c')){
+                movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c where Show_Date__c = '+search);  // date format : yyyy-mm-dd
+            }
+            else if(searchCategory.equals('Show_Start_Time__c') || searchCategory.equals('Show_End_Time__c')){
+                setSearchValueForTime();
+                movies = Database.query('select Movie_Name__c, Show_Date__c, Show_Start_Time__c, Show_End_Time__c from Movie__c where '+searchCategory+' = '+search);  // time format : hh:mm:ss
+            }
+        }
+        else
+            ApexPages.addMessage(new ApexPages.Message(ApexPages.Severity.ERROR, '!!! Invalid Search !!!'));
+    }
+
+    public void setSearchValueForTime(){
+        String hh = search.substring(0, 2);
+        if(am_pm.equals('PM'))
+            hh = Integer.valueOf(hh) == 12 ? hh : String.valueOf(Integer.valueOf(hh)+12);
+        else if(am_pm.equals('AM'))
+            hh = Integer.valueOf(hh) == 12 ? '00' : hh;
+
+        search = hh + search.substring(2) + '.000Z';
+    }
+
+    public void setPlaceHolderValue(){
+        if(searchCategory.equals('Movie_Name__c'))
+            placeholder = 'Name';
+        else if(searchCategory.equals('Show_Date__c'))
+            placeholder = 'yyyy-mm-dd';
+        else if(searchCategory.equals('Show_Start_Time__c') || searchCategory.equals('Show_End_Time__c'))
+            placeholder = 'HH:MM:SS';
+    }
+}
